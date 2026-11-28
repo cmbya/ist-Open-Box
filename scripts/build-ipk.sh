@@ -98,7 +98,13 @@ print(v)
 PY
 )
 
-for required in node/bin/node panel/server panel/dist bin/sing-box openwrt/initd/openbox openwrt/initd/openbox-panel; do
+if [ -x "$UPSTREAM/bin/openbox-panel" ]; then
+  PANEL_RUNTIME=bin/openbox-panel
+else
+  PANEL_RUNTIME=node/bin/node
+fi
+
+for required in "$PANEL_RUNTIME" panel/server panel/dist bin/sing-box openwrt/initd/openbox openwrt/initd/openbox-panel; do
   [ -e "$UPSTREAM/$required" ] || die "上游发布包缺少: $required"
 done
 
@@ -107,9 +113,12 @@ DATA="$PKG/data"
 CONTROL="$PKG/control"
 mkdir -p "$DATA/opt/open-box" "$DATA/etc/init.d" "$CONTROL"
 
-for item in node panel bin meta.json update.sh uninstall.sh; do
+for item in panel bin openwrt meta.json update.sh uninstall.sh; do
   cp -a "$UPSTREAM/$item" "$DATA/opt/open-box/"
 done
+if [ "$PANEL_RUNTIME" = node/bin/node ]; then
+  cp -a "$UPSTREAM/node" "$DATA/opt/open-box/"
+fi
 cp -a "$UPSTREAM/openwrt/initd/openbox" "$UPSTREAM/openwrt/initd/openbox-panel" "$DATA/etc/init.d/"
 
 if [ -d "$UPSTREAM/openwrt/luci/htdocs" ]; then
@@ -120,7 +129,7 @@ if [ -d "$UPSTREAM/openwrt/luci/root" ]; then
 fi
 
 chmod 0755 "$DATA/etc/init.d/openbox" "$DATA/etc/init.d/openbox-panel"
-chmod 0755 "$DATA/opt/open-box/node/bin/node" "$DATA/opt/open-box/bin/sing-box"
+chmod 0755 "$DATA/opt/open-box/$PANEL_RUNTIME" "$DATA/opt/open-box/bin/sing-box"
 [ ! -e "$DATA/opt/open-box/data" ] || die "IPK 不得包含用户 data 目录"
 
 INSTALLED_SIZE=$(du -sk "$DATA" | awk '{print $1}')
